@@ -476,7 +476,8 @@ export default function PrkApp({
           <h3 className="block-title">Anomalies</h3>
           <p className="lede">
             A night is listed when it sits at least six median-absolute-deviations, and 40%, away from the previous 30
-            clear nights. No cause is attached.
+            clear nights. A province or city with less than half its area observed is left blank, not scored as zero.
+            No cause is attached.
           </p>
           <AnomalyList title="Drops" rows={index.anomalies.drops} onPick={setDate} />
           <AnomalyList title="Spikes" rows={index.anomalies.spikes} onPick={setDate} />

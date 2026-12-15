@@ -65,8 +65,10 @@ export default async function MethodPage() {
         is at least 2 nW/cm²/sr. The sum is radiance times pixel area. Lit area is the ground area of those pixels.
       </p>
       <p>
-        Nights are scored only when at least half the land mask is a high-quality, cloud-clear retrieval. Cloudy, poor,
-        snow-bright, and missing nights are stored as flags and left out of the 7-day and 30-day medians. The gap-filled
+        Nights are scored only when at least half the land mask is a high-quality, cloud-clear retrieval. A province or
+        city is left blank when less than half of that zone was observed, so a cloud over Pyongyang is not stored as a
+        radiance of zero. Cloudy, poor, snow-bright, and missing nights are stored as flags and left out of the 7-day
+        and 30-day medians. The gap-filled
         sibling field is not used: on a cloudy night it invents a city. The world charts stay on the GIBS 8-bit index.
         If this build has no daily file, the North Korea page falls back to that annual index and says so.
       </p>

@@ -223,10 +223,23 @@ function score(grids, zones) {
   const provLits = [];
   for (let p = 1; p <= header.provinces.length; p++) {
     const zone = new Uint8Array(national.length);
-    for (let i = 0; i < zone.length; i++) if (province[i] === p) zone[i] = 1;
-    const [s, a] = zoneSum(grids.ntl, observable, zone, area, header.width, header.threshold);
-    provSums.push(s);
-    provLits.push(a);
+    let size = 0;
+    let seen = 0;
+    for (let i = 0; i < zone.length; i++) {
+      if (province[i] !== p) continue;
+      zone[i] = 1;
+      size++;
+      if (observable[i]) seen++;
+    }
+    // An unobserved province is not a blackout. Same rule as the city zones.
+    if (size === 0 || seen / size < 0.5) {
+      provSums.push(null);
+      provLits.push(null);
+    } else {
+      const [s, a] = zoneSum(grids.ntl, observable, zone, area, header.width, header.threshold);
+      provSums.push(s);
+      provLits.push(a);
+    }
   }
   const citySums = [];
   const cityLits = [];

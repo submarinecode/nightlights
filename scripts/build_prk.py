@@ -409,9 +409,16 @@ def score_paths(paths, masks, threshold: float, debug: bool):
     total, lit = zone_sum(ntl, observable, masks["national"], area, threshold)
     prov_sums, prov_lits = [], []
     for i in range(len(masks["provinces"])):
-        s, a = zone_sum(ntl, observable, masks["province"] == (i + 1), area, threshold)
-        prov_sums.append(round(s, 1))
-        prov_lits.append(round(a, 1))
+        zone = masks["province"] == (i + 1)
+        # An unobserved province is not a blackout. Cities already use this rule.
+        cover = float((observable & zone).sum()) / (float(zone.sum()) or 1.0)
+        if cover < 0.50:
+            prov_sums.append(None)
+            prov_lits.append(None)
+        else:
+            s, a = zone_sum(ntl, observable, zone, area, threshold)
+            prov_sums.append(round(s, 1))
+            prov_lits.append(round(a, 1))
     city_sums, city_lits = [], []
     for mask in masks["city_masks"]:
         # A city is scored only when at least half of its pixels were observed.
@@ -532,7 +539,8 @@ def rebuild_index(out: Path, masks, threshold: float, source: str) -> None:
         "note": (
             "Country and province totals drop about 1.7 km inside the land border so Dandong and South Korea "
             "do not dominate the sum. Sinuiju and Hyesan sit closer to the river than that, so their city zones "
-            "use a 0.5 km trim and can still contain some spill. Cloudy, snowy, and poor-quality nights are flagged "
+            "use a 0.5 km trim and can still contain some spill. A province or city with less than half its area "
+            "observed is left blank, not scored as zero. Cloudy, snowy, and poor-quality nights are flagged "
             "and not scored. This is Black Marble radiance, not the GIBS 8-bit stretch."
             if source == "VNP46A2"
             else "EARTHDATA_TOKEN was unset. These numbers are the GIBS 8-bit visualization, not calibrated radiance."
