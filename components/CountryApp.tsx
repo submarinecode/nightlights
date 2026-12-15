@@ -106,7 +106,9 @@ export default function CountryApp({
         if (!photo) setBaseline(next === year ? null : next);
       }}
       onTogglePlay={() => {
-        if (!photo) setPlaying((on) => !on);
+        if (photo) return;
+        if (!playing && year === years[years.length - 1]) setYear(years[0]);
+        setPlaying((on) => !on);
       }}
       onTogglePhoto={togglePhoto}
       stage={

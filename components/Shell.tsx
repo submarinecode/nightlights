@@ -32,7 +32,7 @@ export function Shell({
   showPhoto = true,
   bindKeys = true,
   foot = "Seasonal mean of NASA GIBS gap-filled VIIRS DNB · Natural Earth borders · World Bank population",
-  hint = "← → year · space play · shift-click a year to compare",
+  hint = "← → year · space play · esc pause · shift-click a year to compare",
 }: {
   countries: CountrySeries[];
   years: number[];
@@ -88,11 +88,14 @@ export function Shell({
       } else if (e.key === " ") {
         e.preventDefault();
         onTogglePlay();
+      } else if (e.key === "Escape" && playing) {
+        e.preventDefault();
+        onTogglePlay();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [bindKeys, year, years, onYear, onTogglePlay]);
+  }, [bindKeys, playing, year, years, onYear, onTogglePlay]);
 
   function go(iso3: string) {
     setOpen(false);

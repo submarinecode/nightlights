@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   geoAlbersUsa,
+  geoArea,
   geoConicEqualArea,
   geoContains,
   geoCentroid,
@@ -21,6 +22,29 @@ type Sample = {
   height: number;
   frame: [number, number, number, number];
 };
+
+// A clockwise speck is the complement of a tiny island. d3 then fits and fills the
+// rest of the planet: India's outline becomes a fan, and Florida's highlight fills the map.
+function orientFeature(feature: Feature): Feature {
+  const geom = feature.geometry;
+  if (!geom || (geom.type !== "Polygon" && geom.type !== "MultiPolygon")) return feature;
+  const hemispheres = 2 * Math.PI;
+  const polys = geom.type === "Polygon" ? [geom.coordinates] : geom.coordinates;
+  let changed = false;
+  const fixed = polys.map((poly) => {
+    if (geoArea({ type: "Polygon", coordinates: poly }) <= hemispheres) return poly;
+    changed = true;
+    return poly.map((ring, index) => (index === 0 ? [...ring].reverse() : ring));
+  });
+  if (!changed) return feature;
+  return {
+    ...feature,
+    geometry:
+      geom.type === "Polygon"
+        ? { type: "Polygon", coordinates: fixed[0] }
+        : { type: "MultiPolygon", coordinates: fixed },
+  };
+}
 
 function projectFeature(iso3: string, feature: Feature, w: number, h: number): GeoProjection {
   const pad = 20;
@@ -265,7 +289,10 @@ export default function CountryMap({
         if (cancel) return;
         const countryFc = topoFeature(doc, doc.objects.country as GeometryCollection) as unknown as FeatureCollection;
         const regionFc = topoFeature(doc, doc.objects.regions as GeometryCollection) as unknown as FeatureCollection;
-        topo.current = { country: countryFc.features[0], regions: regionFc.features };
+        topo.current = {
+          country: orientFeature(countryFc.features[0]),
+          regions: regionFc.features.map(orientFeature),
+        };
         paintRef.current();
       })
       .catch(() => {
