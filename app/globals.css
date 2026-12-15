@@ -383,14 +383,16 @@ tr:hover td { background: rgba(255, 255, 255, 0.03); }
   .shell {
     height: auto;
     min-height: 100dvh;
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto auto minmax(72dvh, 78dvh) auto auto;
+    overflow-x: clip;
   }
-  .top { flex-wrap: wrap; padding: 10px 14px; gap: 8px 12px; }
-  .search { order: 3; max-width: none; flex-basis: 100%; }
-  .rail { flex-direction: row; border-right: 0; border-bottom: 1px solid var(--line); }
-  .rail ol { display: flex; padding: 0; }
-  .rail .year { width: auto; padding: 10px 8px; }
+  .top { flex-wrap: wrap; padding: 10px 14px; gap: 8px 12px; min-width: 0; }
+  .search { order: 3; max-width: none; flex-basis: 100%; min-width: 0; }
+  .top-nav { flex-wrap: wrap; justify-content: flex-end; row-gap: 4px; }
+  .rail { flex-direction: row; border-right: 0; border-bottom: 1px solid var(--line); min-width: 0; }
+  .rail ol { display: flex; padding: 0; min-width: 0; overflow-x: auto; }
+  .rail .year { width: auto; padding: 10px 8px; flex: none; }
   .play { border-top: 0; border-left: 1px solid var(--line); padding: 0 12px; }
   .stage { min-height: 72dvh; }
   .panel { border-left: 0; border-top: 1px solid var(--line); }
