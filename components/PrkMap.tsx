@@ -62,7 +62,7 @@ export function PrkMap({
 
     async function load(iso: string | null): Promise<ImageData | null> {
       if (!iso) return null;
-      const res = await fetch(`/api/prk/night/${stamp(iso)}`);
+      const res = await fetch(`/prk/n/${stamp(iso)}.png`);
       if (!res.ok) return null;
       const blob = await res.blob();
       const bitmap = await createImageBitmap(blob);

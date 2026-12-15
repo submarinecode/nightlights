@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Mark } from "@/components/Shell";
 import { getWorld } from "@/lib/data";
-import { prkSpansOnDisk, readPrkIndex } from "@/lib/prk-files";
+import type { PrkIndex } from "@/lib/prk";
+import prkIndexJson from "../../public/prk/index.json";
+
+const prkIndex = prkIndexJson as PrkIndex;
 
 export const metadata: Metadata = {
   title: "Method",
@@ -16,7 +19,7 @@ export const metadata: Metadata = {
 
 export default async function MethodPage() {
   const { years, method } = getWorld();
-  const prk = await readPrkIndex();
+  const prk = prkIndex;
   const first = years[0];
   const last = years[years.length - 1];
   return (
@@ -69,8 +72,9 @@ export default async function MethodPage() {
       </p>
       {prk && (
         <p>
-          Coverage in this build: {prkSpansOnDisk()}. {prk.coverage.nights.toLocaleString()} nights in the index,{" "}
-          {prk.coverage.good.toLocaleString()} scored. Nights outside those ranges are not in this build. Source {prk.product}. Unit {prk.unit}.
+          Coverage in this build: {prk.coverage.ranges ?? `${prk.coverage.start} to ${prk.coverage.end}`}.{" "}
+          {prk.coverage.nights.toLocaleString()} nights in the index, {prk.coverage.good.toLocaleString()} scored. Nights
+          outside those ranges are not in this build. Source {prk.product}. Unit {prk.unit}.
         </p>
       )}
       <h2>Limits</h2>

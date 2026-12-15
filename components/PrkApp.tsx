@@ -182,7 +182,7 @@ export default function PrkApp({
     let cancel = false;
     Promise.all(
       years.map(async (year) => {
-        const res = await fetch(`/api/prk/year/${year}`);
+        const res = await fetch(`/prk/y/${year}.json`);
         if (!res.ok) return [year, [] as DayRow[]] as const;
         const doc = (await res.json()) as YearDoc;
         return [year, doc.days.map(parseRow)] as const;

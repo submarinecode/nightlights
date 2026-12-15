@@ -3,7 +3,10 @@ import { notFound, redirect } from "next/navigation";
 import CountryApp from "@/components/CountryApp";
 import PrkApp from "@/components/PrkApp";
 import { getRegions, getWorld } from "@/lib/data";
-import { readPrkIndex } from "@/lib/prk-files";
+import type { PrkIndex } from "@/lib/prk";
+import prkIndexJson from "../../../public/prk/index.json";
+
+const prkIndex = prkIndexJson as PrkIndex;
 
 function one(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
@@ -25,7 +28,7 @@ export async function generateMetadata({
   const { iso3 } = await params;
   const country = getWorld().countries.find((c) => c.iso3 === iso3.toUpperCase());
   if (!country) return { title: "Unknown country" };
-  const daily = country.iso3 === "PRK" ? await readPrkIndex() : null;
+  const daily = country.iso3 === "PRK" ? prkIndex : null;
   const description = daily
     ? `Night by night Black Marble radiance for North Korea, ${daily.coverage.start ?? "2012"} to ${daily.coverage.end ?? "the latest archive night"}.`
     : `Nighttime lights in ${country.name}: seasonal NASA VIIRS composites, state and province outlines, and the change since 2012.`;
@@ -56,7 +59,7 @@ export default async function CountryPage({
   if (!country) notFound();
   const sp = await searchParams;
   if (code === "PRK") {
-    const daily = await readPrkIndex();
+    const daily = prkIndex;
     if (daily) {
       return (
         <PrkApp

@@ -20,6 +20,7 @@ export type PrkIndex = {
     start: string | null;
     end: string | null;
     nights: number;
+    ranges?: string;
     good: number;
     poor: number;
     cloud: number;

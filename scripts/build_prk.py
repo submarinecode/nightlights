@@ -449,6 +449,21 @@ def write_year(path: Path, year: int, threshold: float, provinces, cities, days:
     path.write_text(json.dumps(doc, separators=(",", ":")))
 
 
+def _ranges(dates: list[str]) -> str:
+    if not dates:
+        return "no nights on file"
+    parts = []
+    start = prev = dates[0]
+    for iso in dates[1:]:
+        gap = (dt.date.fromisoformat(iso) - dt.date.fromisoformat(prev)).days
+        if gap > 5:
+            parts.append(start if start == prev else f"{start} → {prev}")
+            start = iso
+        prev = iso
+    parts.append(start if start == prev else f"{start} → {prev}")
+    return " and ".join(parts)
+
+
 def rebuild_index(out: Path, masks, threshold: float, source: str) -> None:
     files = sorted(out.glob("y/*.json"))
     all_days = []
@@ -481,6 +496,7 @@ def rebuild_index(out: Path, masks, threshold: float, source: str) -> None:
             "start": all_days[0][0] if all_days else None,
             "end": all_days[-1][0] if all_days else None,
             "nights": len(all_days),
+            "ranges": _ranges([row[0] for row in all_days]),
             **counts,
         },
         "provinces": [{"id": p["id"], "name": p["name"]} for p in masks["provinces"]],
