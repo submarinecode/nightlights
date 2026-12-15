@@ -435,8 +435,30 @@ def score_paths(paths, masks, threshold: float, debug: bool):
     return row, preview(ntl, observable & (masks["prk"] | masks["national"]), PREVIEW)
 
 
-def write_year(path: Path, year: int, threshold: float, provinces, cities, days: list, source: str) -> None:
+def write_text_atomic(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(text)
+    tmp.replace(path)
+
+
+def read_json_stable(path: Path, tries: int = 8) -> dict | None:
+    for _ in range(tries):
+        try:
+            first = path.read_bytes()
+            second = path.read_bytes()
+        except FileNotFoundError:
+            return None
+        if first != second:
+            continue
+        try:
+            return json.loads(first)
+        except json.JSONDecodeError:
+            continue
+    return None
+
+
+def write_year(path: Path, year: int, threshold: float, provinces, cities, days: list, source: str) -> None:
     doc = {
         "source": source,
         "year": year,
@@ -446,7 +468,7 @@ def write_year(path: Path, year: int, threshold: float, provinces, cities, days:
         "cities": [c["id"] for c in cities],
         "days": days,
     }
-    path.write_text(json.dumps(doc, separators=(",", ":")))
+    write_text_atomic(path, json.dumps(doc, separators=(",", ":")))
 
 
 def _ranges(dates: list[str]) -> str:
@@ -465,10 +487,13 @@ def _ranges(dates: list[str]) -> str:
 
 
 def rebuild_index(out: Path, masks, threshold: float, source: str) -> None:
-    files = sorted(out.glob("y/*.json"))
+    files = sorted(p for p in out.glob("y/*.json") if not p.name.endswith(".tmp"))
     all_days = []
     for path in files:
-        doc = json.loads(path.read_text())
+        doc = read_json_stable(path)
+        if not doc:
+            log(f"skip torn {path.name}")
+            continue
         if doc.get("source") != source and source:
             source = doc.get("source", source)
         for row in doc["days"]:
@@ -513,8 +538,7 @@ def rebuild_index(out: Path, masks, threshold: float, source: str) -> None:
             else "EARTHDATA_TOKEN was unset. These numbers are the GIBS 8-bit visualization, not calibrated radiance."
         ),
     }
-    out.mkdir(parents=True, exist_ok=True)
-    (out / "index.json").write_text(json.dumps(index, separators=(",", ":")))
+    write_text_atomic(out / "index.json", json.dumps(index, separators=(",", ":")))
     log(f"index {index['coverage']}")
 
 
@@ -602,9 +626,10 @@ def save_mask(out: Path, masks) -> None:
 def existing_days(out: Path) -> set[str]:
     found = set()
     for path in out.glob("y/*.json"):
-        try:
-            doc = json.loads(path.read_text())
-        except json.JSONDecodeError:
+        if path.name.endswith(".tmp"):
+            continue
+        doc = read_json_stable(path)
+        if not doc:
             continue
         for row in doc.get("days") or []:
             found.add(row[0])
