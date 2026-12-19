@@ -1,0 +1,16 @@
+node_modules
+__pycache__
+*.pyc
+.next
+out
+.DS_Store
+*.log
+tsconfig.tsbuildinfo
+.env
+.env.local
+data/cache
+data/blackmarble
+/tmp
+*.h5
+*.part
+*.tmp
