@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Shell } from "./Shell";
-import { PrkMap } from "./PrkMap";
+import { PrkMap, type ScanReport } from "./PrkMap";
+import { FLAG_LABEL, type Hotspot } from "@/lib/prk-scan";
 import {
   QUALITY,
   dateFromDay,
@@ -178,6 +179,14 @@ export default function PrkApp({
   const [playing, setPlaying] = useState(false);
   const [split, setSplit] = useState(0.5);
   const [zone, setZone] = useState<string>("country");
+  const [diff, setDiff] = useState(false);
+  const [radiusKm, setRadiusKm] = useState(8);
+  const [focus, setFocus] = useState<{ lon: number; lat: number; zoom: number } | null>(null);
+  const [scan, setScan] = useState<ScanReport | null>(null);
+  const onScan = useCallback((report: ScanReport | null) => setScan(report), []);
+  const onHotspot = useCallback((spot: Hotspot) => {
+    setFocus({ lon: spot.lon, lat: spot.lat, zoom: 6 });
+  }, []);
   useEffect(() => {
     let cancel = false;
     Promise.all(
@@ -337,14 +346,21 @@ export default function PrkApp({
             split={split}
             quality={quality}
             zone={zone}
+            focus={focus}
+            diff={diff && !!baseline && baseline !== date}
+            radiusKm={radiusKm}
             onSplit={setSplit}
+            onScan={onScan}
+            onHotspot={onHotspot}
           />
           <div className="stage-copy prk-copy">
             <p className="kicker">{index.source === "VNP46A2" ? "Calibrated radiance" : "GIBS fallback"}</p>
             <h1>{date ?? "—"}</h1>
             <p className="coverage-inline">Covered: {spans(ordered)}</p>
             <p>
-              {baseline && baseline !== date
+              {diff && baseline && baseline !== date
+                ? `Diff of ${date} minus ${baseline}. Orange brightened, blue dimmed, only where both pixels were clear.`
+                : baseline && baseline !== date
                 ? `Left is ${baseline}. Right is ${date}. Drag the divider.`
                 : baseline
                   ? `Left stays on ${baseline}. Move to another night.`
@@ -372,6 +388,17 @@ export default function PrkApp({
               disabled={!date}
             >
               {baseline ? "Clear compare" : "Compare"}
+            </button>
+            <button
+              type="button"
+              aria-pressed={diff}
+              disabled={!baseline || baseline === date}
+              onClick={() => setDiff((v) => !v)}
+            >
+              {diff ? "Split" : "Diff"}
+            </button>
+            <button type="button" onClick={() => setFocus(null)}>
+              Fit
             </button>
           </div>
         </>
@@ -451,7 +478,14 @@ export default function PrkApp({
           <ul className="multi">
             {index.provinces.map((prov) => (
               <li key={prov.id}>
-                <button type="button" className={zone === prov.id ? "on" : ""} onClick={() => setZone(prov.id)}>
+                <button
+                  type="button"
+                  className={zone === prov.id ? "on" : ""}
+                  onClick={() => {
+                    setZone(prov.id);
+                    setFocus(null);
+                  }}
+                >
                   <span>{prov.name}</span>
                   <NightSpark values={valuesFor(yearDays, prov.id)} active={activeIndex} onPick={() => setZone(prov.id)} />
                 </button>
@@ -462,7 +496,14 @@ export default function PrkApp({
           <ul className="multi">
             {index.cities.map((city) => (
               <li key={city.id}>
-                <button type="button" className={zone === city.id ? "on" : ""} onClick={() => setZone(city.id)}>
+                <button
+                  type="button"
+                  className={zone === city.id ? "on" : ""}
+                  onClick={() => {
+                    setZone(city.id);
+                    setFocus({ lon: city.lon, lat: city.lat, zoom: 7 });
+                  }}
+                >
                   <span>
                     {city.name}
                     <small>{city.km} km</small>
@@ -472,6 +513,94 @@ export default function PrkApp({
               </li>
             ))}
           </ul>
+
+          <h3 className="block-title">Scanner</h3>
+          <p className="lede">
+            Hover or click the map to read the calibrated pixel. A radius scan uses the pinned point. Hotspots are
+            connected clear pixels at or above {index.threshold} nW/cm²/sr, at least four pixels. Diff paints only
+            pixels observed on both nights, and only when the change is at least 2 nW. No cause is attached.
+          </p>
+          <label className="scan-radius">
+            Radius {radiusKm} km
+            <input
+              type="range"
+              min={2}
+              max={40}
+              value={radiusKm}
+              onChange={(e) => setRadiusKm(Number(e.target.value))}
+            />
+          </label>
+          {!scan && <p className="empty">Native raster loads after the preview.</p>}
+          {scan?.error && <p className="empty">Native raster unavailable: {scan.error}. The preview image is still the 8× average.</p>}
+          {scan?.ready && (
+            <>
+              <div className="kpis scan-kpis">
+                <div>
+                  <span>Peak</span>
+                  <strong>{scan.metrics.peak.toFixed(1)}</strong>
+                  <em>nW/cm²/sr, clear pixels</em>
+                </div>
+                <div>
+                  <span>Lit pixels</span>
+                  <strong>{scan.metrics.litPixels.toLocaleString()}</strong>
+                  <em>{scan.metrics.litKm2.toFixed(0)} km²</em>
+                </div>
+                <div>
+                  <span>Core share</span>
+                  <strong>{(scan.metrics.coreShare * 100).toFixed(0)}%</strong>
+                  <em>radiance at or above 10 nW</em>
+                </div>
+              </div>
+              <p className="cal-key">
+                Brightest 10% of lit pixels hold {(scan.metrics.concentration * 100).toFixed(0)}% of integrated radiance.
+                Faint clear pixels between 0.5 and {index.threshold} nW are {(scan.metrics.faintShare * 100).toFixed(1)}% of
+                observed land. Cloud {(scan.metrics.cloudShare * 100).toFixed(0)}% · snow {(scan.metrics.snowShare * 100).toFixed(0)}% ·
+                poor {(scan.metrics.poorShare * 100).toFixed(0)}%. Lunar irradiance median{" "}
+                {Number.isFinite(scan.lunar) ? scan.lunar.toFixed(1) : "not in this granule"}. Tiles mosaicked: {scan.tiles}.
+                The file has no stray-light flag, so faint glow is reported and not removed from the score.
+              </p>
+              {scan.inspect && (
+                <p className="scan-read">
+                  {scan.inspect.lon.toFixed(4)}°, {scan.inspect.lat.toFixed(4)}° · pixel {scan.inspect.col},{scan.inspect.row} ·{" "}
+                  {scan.inspect.radiance == null ? "no retrieval" : `${scan.inspect.radiance.toFixed(2)} nW/cm²/sr`} ·{" "}
+                  {FLAG_LABEL[scan.inspect.flag] ?? "unknown"}
+                  {scan.inspect.baseline != null ? ` · baseline ${scan.inspect.baseline.toFixed(2)}` : ""}
+                  {scan.inspect.delta != null ? ` · Δ ${scan.inspect.delta > 0 ? "+" : ""}${scan.inspect.delta.toFixed(2)}` : ""}
+                </p>
+              )}
+              {scan.radius && (
+                <p className="scan-read">
+                  Radius: {scan.radius.observed}/{scan.radius.pixels} pixels observed · peak {scan.radius.peak.toFixed(1)} ·
+                  mean {scan.radius.mean == null ? "—" : scan.radius.mean.toFixed(2)} · integrated {scan.radius.integrated.toFixed(1)}
+                  {scan.radius.delta != null ? ` · Δ ${scan.radius.delta > 0 ? "+" : ""}${scan.radius.delta.toFixed(1)}` : ""}
+                </p>
+              )}
+              <ul className="hotspots">
+                {scan.hotspots.slice(0, 12).map((spot) => (
+                  <li key={spot.id}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFocus({ lon: spot.lon, lat: spot.lat, zoom: 6 });
+                      }}
+                    >
+                      <b>{spot.name}</b>
+                      <span>
+                        {spot.lon.toFixed(2)}°, {spot.lat.toFixed(2)}° · {spot.areaKm2.toFixed(1)} km² · peak {spot.peak.toFixed(1)}
+                      </span>
+                      <em>
+                        {spot.integrated.toFixed(1)}
+                        {spot.delta != null ? ` · Δ ${spot.delta > 0 ? "+" : ""}${spot.delta.toFixed(1)}` : ""}
+                      </em>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          <p className="lede">
+            {seasonalLine(byDate, date, zone, index)}
+          </p>
 
           <h3 className="block-title">Anomalies</h3>
           <p className="lede">
@@ -502,6 +631,68 @@ function spans(dates: string[]): string {
   }
   push();
   return parts.join(" · ");
+}
+
+function zoneValue(row: DayRow, zone: string, index: PrkIndex): number | null {
+  if (row.q !== 0) return null;
+  if (zone === "country") return row.sum;
+  const pi = index.provinces.findIndex((p) => p.id === zone);
+  if (pi >= 0) return row.prov?.[pi] ?? null;
+  const ci = index.cities.findIndex((c) => c.id === zone);
+  if (ci >= 0) return row.city?.[ci] ?? null;
+  return null;
+}
+
+function seasonalLine(
+  byDate: Map<string, DayRow>,
+  date: string | null,
+  zone: string,
+  index: PrkIndex,
+): string {
+  if (!date) return "";
+  const row = byDate.get(date);
+  const value = row ? zoneValue(row, zone, index) : null;
+  if (value == null) return "Seasonal check needs a scored night.";
+  const month = date.slice(5, 7);
+  const year = date.slice(0, 4);
+  const seasonal: number[] = [];
+  const rolling: number[] = [];
+  const dates = [...byDate.keys()].sort();
+  const at = dates.indexOf(date);
+  for (const iso of dates) {
+    if (iso.slice(5, 7) !== month || iso.slice(0, 4) === year) continue;
+    const other = byDate.get(iso);
+    const v = other ? zoneValue(other, zone, index) : null;
+    if (v != null) seasonal.push(v);
+  }
+  for (let i = at - 1; i >= 0 && rolling.length < 30; i--) {
+    const other = byDate.get(dates[i]);
+    const v = other ? zoneValue(other, zone, index) : null;
+    if (v != null) rolling.push(v);
+  }
+  const med = (xs: number[]) => {
+    if (xs.length < 5) return null;
+    const copy = [...xs].sort((a, b) => a - b);
+    return copy[Math.floor((copy.length - 1) / 2)];
+  };
+  const mad = (xs: number[], center: number) => {
+    const dev = xs.map((v) => Math.abs(v - center)).sort((a, b) => a - b);
+    return dev[Math.floor((dev.length - 1) / 2)];
+  };
+  const s = med(seasonal);
+  const r = med(rolling);
+  const parts = [`This night ${formatRad(value)}.`];
+  if (s != null) {
+    const spread = mad(seasonal, s) || 1;
+    const z = (value - s) / spread;
+    parts.push(`Same month, other years: median ${formatRad(s)} over ${seasonal.length} nights, ${(value - s) >= 0 ? "+" : ""}${(((value - s) / Math.max(s, 1e-6)) * 100).toFixed(0)}%, ${z.toFixed(1)} MAD.`);
+  } else parts.push("Same-month baseline needs five scored nights in other years.");
+  if (r != null) {
+    const spread = mad(rolling, r) || 1;
+    const z = (value - r) / spread;
+    parts.push(`Previous 30 clear nights: median ${formatRad(r)}, ${z.toFixed(1)} MAD.`);
+  }
+  return parts.join(" ");
 }
 
 function zoneReadout(row: DayRow | undefined, zone: string, index: PrkIndex): string {

@@ -263,6 +263,8 @@ export default function CountryMap({
   const topo = useRef<{ country: Feature; regions: Feature[] } | null>(null);
   const samples = useRef<Map<number, Sample>>(new Map());
   const paintRef = useRef<() => void>(() => {});
+  const view = useRef({ zoom: 1, x: 0, y: 0 });
+  const pan = useRef<{ x: number; y: number; vx: number; vy: number } | null>(null);
 
   useEffect(() => {
     const el = wrapRef.current;
@@ -379,6 +381,11 @@ export default function CountryMap({
       if (canvas.height !== h) canvas.height = h;
     }
     const proj = projectFeature(country.iso3, doc.country, w, h);
+    const scale = proj.scale();
+    const [tx, ty] = proj.translate();
+    const zoom = view.current.zoom;
+    proj.scale(scale * zoom);
+    proj.translate([w / 2 + (tx - w / 2) * zoom + view.current.x, h / 2 + (ty - h / 2) * zoom + view.current.y]);
     const bctx = base.getContext("2d");
     const octx = over.getContext("2d");
     const lctx = line.getContext("2d");
@@ -422,10 +429,36 @@ export default function CountryMap({
     <div
       ref={wrapRef}
       className="map"
+      onWheel={(e) => {
+        e.preventDefault();
+        const next = Math.min(8, Math.max(1, view.current.zoom * (e.deltaY < 0 ? 1.2 : 1 / 1.2)));
+        view.current.zoom = next;
+        if (next === 1) {
+          view.current.x = 0;
+          view.current.y = 0;
+        }
+        paintRef.current();
+      }}
+      onPointerDown={(e) => {
+        if ((e.target as HTMLElement).closest(".swipe")) return;
+        pan.current = { x: e.clientX, y: e.clientY, vx: view.current.x, vy: view.current.y };
+      }}
       onPointerMove={(e) => {
         if (drag.current && wrapRef.current) {
           const rect = wrapRef.current.getBoundingClientRect();
           setSwipe(Math.min(0.96, Math.max(0.04, (e.clientX - rect.left) / rect.width)));
+          return;
+        }
+        if (pan.current && view.current.zoom > 1) {
+          const canvas = lineRef.current;
+          const rect = wrapRef.current?.getBoundingClientRect();
+          if (canvas && rect) {
+            const sx = canvas.width / rect.width;
+            const sy = canvas.height / rect.height;
+            view.current.x = pan.current.vx + (e.clientX - pan.current.x) * sx;
+            view.current.y = pan.current.vy + (e.clientY - pan.current.y) * sy;
+            paintRef.current();
+          }
           return;
         }
         const id = hitRegion(e);
@@ -440,6 +473,11 @@ export default function CountryMap({
       }}
       onPointerUp={() => {
         drag.current = false;
+        pan.current = null;
+      }}
+      onDoubleClick={() => {
+        view.current = { zoom: 1, x: 0, y: 0 };
+        paintRef.current();
       }}
     >
       <canvas ref={baseRef} className="layer" />
@@ -464,6 +502,26 @@ export default function CountryMap({
         </div>
       )}
       {status && <p className="map-status">{status}</p>}
+      <div className="map-zoom">
+        <button
+          type="button"
+          onClick={() => {
+            view.current.zoom = Math.min(8, view.current.zoom * 1.4);
+            paintRef.current();
+          }}
+        >
+          Zoom in
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            view.current = { zoom: 1, x: 0, y: 0 };
+            paintRef.current();
+          }}
+        >
+          Fit
+        </button>
+      </div>
       <p className="map-caption">
         {regions.length} admin-1 {regions.length === 1 ? "region" : "regions"}
         {country.low ? " · low sample" : ""}

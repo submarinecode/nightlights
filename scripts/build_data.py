@@ -52,7 +52,7 @@ GRID_W, GRID_H = 8192, 4096
 # DN above that year's ocean-median background. Conservative so desert airglow
 # and the gray land floor of the 8-bit stretch are not counted as lights.
 THRESHOLD = 30.0
-GLOBE_W, GLOBE_H = 4096, 2048
+GLOBE_W, GLOBE_H = 8192, 4096
 
 NE_ADMIN0 = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_admin_0_countries.geojson"
 # 10m, not 50m: the 50m admin-1 extract only keeps a few large countries.

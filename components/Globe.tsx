@@ -55,7 +55,7 @@ function linePositions(features: Feature<Geometry, GeoJsonProperties>[], radius:
 }
 
 function sphereWithUvs(radius: number) {
-  const geo = new THREE.SphereGeometry(radius, 96, 64);
+  const geo = new THREE.SphereGeometry(radius, 160, 96);
   const pos = geo.attributes.position;
   const uv = geo.attributes.uv;
   const v = new THREE.Vector3();
@@ -76,7 +76,7 @@ function Controls({ paused }: { paused: boolean }) {
     controls.enablePan = false;
     controls.enableDamping = true;
     controls.dampingFactor = 0.08;
-    controls.minDistance = 1.35;
+    controls.minDistance = 1.12;
     controls.maxDistance = 4.4;
     controls.rotateSpeed = 0.5;
     controls.zoomSpeed = 0.55;
@@ -167,7 +167,7 @@ function Earth({
         return;
       }
       tex.colorSpace = THREE.SRGBColorSpace;
-      tex.anisotropy = 8;
+      tex.anisotropy = 16;
       tex.wrapS = THREE.ClampToEdgeWrapping;
       tex.wrapT = THREE.ClampToEdgeWrapping;
       const mat = material.current;

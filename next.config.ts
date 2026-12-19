@@ -5,6 +5,7 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   serverExternalPackages: ["h5wasm", "@vercel/blob"],
   outputFileTracingIncludes: {
+    "/api/prk/raster/[stamp]": ["./data/prk/zones.bin.gz", "./node_modules/h5wasm/**"],
     "/api/cron/prk": [
       "./scripts/cron-prk.mjs",
       "./data/prk/zones.bin.gz",

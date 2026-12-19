@@ -72,6 +72,13 @@ export default async function MethodPage() {
         sibling field is not used: on a cloudy night it invents a city. The world charts stay on the GIBS 8-bit index.
         If this build has no daily file, the North Korea page falls back to that annual index and says so.
       </p>
+      <p>
+        The committed night image is an 8× average, 216×174, used while the native mosaic loads. The map then requests
+        the same four VNP46A2 tiles and draws the 15 arc-second grid, about 500 m, with no further downsample. A pixel
+        readout shows the calibrated radiance and the quality flag: clear, cloud, snow, poor, or fill. Hotspots are
+        connected groups of clear pixels at or above 2 nW/cm²/sr. The diff view subtracts two nights only where both
+        pixels were clear and the change is at least 2 nW/cm²/sr. VNP46A2 has no stray-light flag, so a broad faint lift is reported and left in the score.
+      </p>
       {prk && (
         <p>
           Coverage in this build: {prk.coverage.ranges ?? `${prk.coverage.start} to ${prk.coverage.end}`}.{" "}

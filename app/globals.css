@@ -402,6 +402,9 @@ tr:hover td { background: rgba(255, 255, 255, 0.03); }
   .rank a { grid-template-columns: 28px minmax(0, 1fr) auto; }
   .rank .spark { display: none; }
   .prk-copy { max-width: 86%; }
+  .prk-scrub { left: 10px; right: 10px; bottom: 8px; }
+  .prk-scrub button { padding: 6px 8px; font-size: 12px; }
+  .prk-inspect { top: 52px; bottom: auto; left: 10px; right: 10px; max-width: none; }
 }
 
 .prk-entry {
@@ -441,6 +444,52 @@ tr:hover td { background: rgba(255, 255, 255, 0.03); }
 }
 .prk-flag { top: 16px; right: 16px; color: var(--cool); }
 .prk-compare { top: 48px; right: 16px; left: auto; color: var(--sodium-2); }
+.prk-status, .prk-inspect {
+  position: absolute;
+  left: 16px;
+  margin: 0;
+  padding: 4px 8px;
+  background: rgba(8, 9, 11, 0.72);
+  border: 1px solid var(--line);
+  font-family: var(--font-mono), monospace;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+  max-width: min(42rem, calc(100% - 32px));
+}
+.prk-status { top: 16px; }
+.prk-inspect { bottom: 58px; }
+.prk-map { touch-action: none; cursor: crosshair; }
+.scan-radius { display: flex; gap: 8px; align-items: center; margin: 8px 0; color: var(--muted); font-size: 12px; }
+.scan-radius input { flex: 1; accent-color: var(--sodium); }
+.scan-read { margin: 8px 0; font-family: var(--font-mono), monospace; font-size: 12px; color: var(--ink); }
+.hotspots { list-style: none; margin: 8px 0 0; padding: 0; }
+.hotspots button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: 0 8px;
+  text-align: left;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+}
+.hotspots b { font-weight: 500; }
+.hotspots span, .hotspots em { grid-column: 2; color: var(--muted); font-style: normal; font-size: 11px; }
+.map { touch-action: none; }
+.map-zoom {
+  position: absolute;
+  right: 12px;
+  bottom: 36px;
+  display: flex;
+  gap: 6px;
+}
+.map-zoom button {
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
+  background: rgba(8, 9, 11, 0.72);
+  padding: 4px 8px;
+}
 .prk-copy { top: 18px; bottom: auto; }
 .prk-scrub {
   position: absolute;
@@ -448,7 +497,8 @@ tr:hover td { background: rgba(255, 255, 255, 0.03); }
   right: 16px;
   bottom: 14px;
   display: flex;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 8px;
   align-items: center;
 }
 .prk-scrub button {
